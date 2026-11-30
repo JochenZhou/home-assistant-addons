@@ -1,0 +1,49 @@
+#!/usr/bin/with-contenv bashio
+set -euo pipefail
+
+SPEAKER_HOST=$(bashio::config 'speaker_host')
+MIC_PORT=$(bashio::config 'mic_port')
+SND_PORT=$(bashio::config 'snd_port')
+HA_HOST=$(bashio::config 'ha_host')
+WAKE_PORT=$(bashio::config 'wake_port')
+SATELLITE_PORT=$(bashio::config 'satellite_port')
+NAME=$(bashio::config 'name')
+WAKE_WORD=$(bashio::config 'wake_word')
+ZEROCONF_NAME=$(bashio::config 'zeroconf_name')
+MIC_CHANNEL=$(bashio::config 'mic_channel_index')
+AWAKE_WAV=$(bashio::config 'awake_wav')
+
+export SPEAKER_HOST MIC_PORT SND_PORT
+
+args=(
+  --name "${NAME}"
+  --uri "tcp://0.0.0.0:${SATELLITE_PORT}"
+  --mic-command "/usr/local/bin/tcp-mic.py"
+  --mic-command-rate 16000
+  --mic-command-width 2
+  --mic-command-channels 8
+  --snd-command "/usr/local/bin/tcp-play.py"
+  --snd-command-rate 22050
+  --snd-command-width 2
+  --snd-command-channels 1
+  --wake-uri "tcp://${HA_HOST}:${WAKE_PORT}"
+  --wake-word-name "${WAKE_WORD}"
+  --awake-wav "${AWAKE_WAV}"
+  --mic-channel-index "${MIC_CHANNEL}"
+)
+
+if [ -n "${ZEROCONF_NAME}" ]; then
+  args+=(--zeroconf-name "${ZEROCONF_NAME}")
+fi
+
+ZEROCONF_HOST=$(bashio::config 'zeroconf_host')
+if [ -n "${ZEROCONF_HOST}" ]; then
+  args+=(--zeroconf-host "${ZEROCONF_HOST}")
+fi
+
+if bashio::config.true 'debug'; then
+  args+=(--debug)
+fi
+
+bashio::log.info "Wyoming Satellite ${NAME}: ${SPEAKER_HOST}:${MIC_PORT}/${SND_PORT} -> ${HA_HOST}:${WAKE_PORT}"
+exec python3 -m wyoming_satellite "${args[@]}"
