@@ -10,7 +10,7 @@ SATELLITE_PORT=$(bashio::config 'satellite_port')
 NAME=$(bashio::config 'name')
 WAKE_WORD=$(bashio::config 'wake_word')
 ZEROCONF_NAME=$(bashio::config 'zeroconf_name')
-MIC_CHANNEL=$(bashio::config 'mic_channel_index')
+MIC_CHANNEL_INDEX=$(bashio::config 'mic_channel_index')
 AWAKE_WAV=$(bashio::config 'awake_wav')
 
 export SPEAKER_HOST MIC_PORT SND_PORT MIC_CHANNEL_INDEX
@@ -29,7 +29,6 @@ args=(
   --wake-uri "tcp://${HA_HOST}:${WAKE_PORT}"
   --wake-word-name "${WAKE_WORD}"
   --awake-wav "${AWAKE_WAV}"
-  --mic-channel-index "${MIC_CHANNEL}"
 )
 
 if [ -n "${ZEROCONF_NAME}" ]; then

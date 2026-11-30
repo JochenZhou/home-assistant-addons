@@ -1,5 +1,5 @@
 name: 小智 Wyoming Satellite
-version: "1.0.1"
+version: "1.0.2"
 slug: xiaozhi_wyoming_satellite
 description: 将小智 RK3308 音箱接入 Home Assistant Assist。
 url: https://github.com/JochenZhou/xiaozhi-speaker-ha-mic
