@@ -12,9 +12,11 @@ WAKE_WORD=$(bashio::config 'wake_word')
 ZEROCONF_NAME=$(bashio::config 'zeroconf_name')
 MIC_CHANNEL_INDEX=$(bashio::config 'mic_channel_index')
 AWAKE_WAV=$(bashio::config 'awake_wav')
+LED_PORT=$(bashio::config 'led_port')
 
 export SPEAKER_HOST MIC_PORT SND_PORT MIC_CHANNEL_INDEX
 
+LED="/usr/local/bin/led-state.py"
 args=(
   --name "${NAME}"
   --uri "tcp://0.0.0.0:${SATELLITE_PORT}"
@@ -30,6 +32,18 @@ args=(
   --wake-word-name "${WAKE_WORD}"
   --awake-wav "${AWAKE_WAV}"
 )
+
+if [ -n "${LED_PORT}" ] && [ "${LED_PORT}" != "0" ]; then
+  args+=(
+    --detection-command "${LED} listening ${SPEAKER_HOST} ${LED_PORT}"
+    --streaming-start-command "${LED} listening ${SPEAKER_HOST} ${LED_PORT}"
+    --stt-stop-command "${LED} thinking ${SPEAKER_HOST} ${LED_PORT}"
+    --tts-start-command "${LED} speaking ${SPEAKER_HOST} ${LED_PORT}"
+    --tts-stop-command "${LED} idle ${SPEAKER_HOST} ${LED_PORT}"
+    --streaming-stop-command "${LED} idle ${SPEAKER_HOST} ${LED_PORT}"
+    --error-command "${LED} idle ${SPEAKER_HOST} ${LED_PORT}"
+  )
+fi
 
 if [ -n "${ZEROCONF_NAME}" ]; then
   args+=(--zeroconf-name "${ZEROCONF_NAME}")

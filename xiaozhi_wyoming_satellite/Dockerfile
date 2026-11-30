@@ -25,5 +25,5 @@ RUN pip3 install --no-cache-dir --break-system-packages \
       pyring-buffer==1.0.0
 
 COPY rootfs /
-RUN chmod +x /usr/local/bin/tcp-mic.py /usr/local/bin/tcp-play.py \
+RUN chmod +x /usr/local/bin/tcp-mic.py /usr/local/bin/tcp-play.py /usr/local/bin/led-state.py \
  && chmod +x /etc/services.d/wyoming/run
