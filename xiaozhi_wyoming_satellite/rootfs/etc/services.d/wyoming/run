@@ -13,7 +13,7 @@ ZEROCONF_NAME=$(bashio::config 'zeroconf_name')
 MIC_CHANNEL=$(bashio::config 'mic_channel_index')
 AWAKE_WAV=$(bashio::config 'awake_wav')
 
-export SPEAKER_HOST MIC_PORT SND_PORT
+export SPEAKER_HOST MIC_PORT SND_PORT MIC_CHANNEL_INDEX
 
 args=(
   --name "${NAME}"
@@ -21,7 +21,7 @@ args=(
   --mic-command "/usr/local/bin/tcp-mic.py"
   --mic-command-rate 16000
   --mic-command-width 2
-  --mic-command-channels 8
+  --mic-command-channels 1
   --snd-command "/usr/local/bin/tcp-play.py"
   --snd-command-rate 22050
   --snd-command-width 2

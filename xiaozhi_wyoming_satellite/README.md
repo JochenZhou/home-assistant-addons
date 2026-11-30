@@ -30,6 +30,7 @@
 | `ha_host` / `wake_port` | `192.168.101.75` / `10400` | HA openWakeWord Wyoming 服务 |
 | `satellite_port` | `10700` | Add-on Wyoming 协议端口 |
 | `wake_word` | `okay_nabu` | 唤醒模型名称 |
+| `mic_channel_index` | `0` | 8 声道输入中选取的麦克风通道 |
 | `awake_wav` | `/opt/wyoming/sounds/awake.wav` | 唤醒提示音 |
 
 ## 注意
