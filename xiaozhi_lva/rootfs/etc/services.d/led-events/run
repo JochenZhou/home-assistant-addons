@@ -1,0 +1,9 @@
+#!/usr/bin/with-contenv bashio
+# Supervised LVA peripheral event listener for the Xiaozhi speaker LEDs.
+set -e
+LED_PORT=$(bashio::config 'led_port')
+LED_PORT=${LED_PORT:-9010}
+[ "${LED_PORT}" = "0" ] && exit 0
+SPEAKER_HOST=$(bashio::config 'speaker_host')
+export SPEAKER_HOST SPEAKER_LED_PORT="${LED_PORT}"
+exec /opt/lva/venv/bin/python /opt/lva/led_events.py

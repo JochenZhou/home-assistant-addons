@@ -20,14 +20,15 @@ https://github.com/JochenZhou/home-assistant-addons
 
 ## 可用加载项
 
-### [Xiaozhi Wyoming Satellite](./xiaozhi_wyoming_satellite)
+### [Xiaozhi LVA Bridge](./xiaozhi_lva)
 
-将小智 RK3308 音箱作为 Wyoming 语音卫星接入 Home Assistant Assist，由 Supervisor 管理生命周期。
+把小智 RK3308 音箱作为 HA 语音卫星接入：本地 Okay Nabu 唤醒词 + ESPHome 协议自动发现。
 
-- 内置 Okay Nabu 唤醒音
-- 使用 HA openWakeWord 进行远程唤醒检测
-- 支持 8 声道 16 kHz 麦克风输入和 22050 Hz 单声道回放
-- 当前仅支持 amd64
+- 原始 8ch/16kHz 麦克风输入，48kHz/2ch 回放
+- paplay 播放后端，低延迟 TTS
+- 独立灯事件桥，状态同步到音箱 RGB 灯
+- 麦克风流断开 15 秒后自动重连
+- 支持 amd64 / aarch64
 
 ### [Sherpa-Onnx-STT-RKNPU](./sherpa_onnx_stt_rknpu)
 

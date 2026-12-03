@@ -1,0 +1,38 @@
+#!/usr/bin/with-contenv bashio
+# s6 service: run Linux Voice Assistant against the Xiaozhi speaker.
+set -e
+
+SPEAKER_HOST=$(bashio::config 'speaker_host')
+SPEAKER_MIC_PORT=$(bashio::config 'mic_port')
+SPEAKER_SND_PORT=$(bashio::config 'snd_port')
+NAME=$(bashio::config 'name')
+MAC=$(bashio::config 'mac_address')
+WAKE_MODEL=$(bashio::config 'wake_model')
+PORT=$(bashio::config 'port')
+
+export SPEAKER_HOST SPEAKER_MIC_PORT SPEAKER_SND_PORT
+export LOG=/var/log/lva
+
+args=(
+    --name "${NAME}"
+    --audio-input-device "Unix FIFO source /run/lva/mic.pipe"
+    --audio-output-device pulse/xiaozhi_out
+    --wake-model "${WAKE_MODEL}"
+    --port "${PORT}"
+    --preferences-file /data/preferences.json
+    --enable-sendspin-bridge 0
+    --wakeup-sound /opt/lva/sounds/silence.wav
+    --continue-conversation-delay 1.5
+)
+
+if [ -n "${MAC}" ]; then
+    args+=(--mac-address "${MAC}")
+fi
+
+if bashio::config.true 'debug'; then
+    args+=(--debug)
+fi
+
+bashio::log.info "Xiaozhi speaker ${SPEAKER_HOST} (mic :${SPEAKER_MIC_PORT} -> ${NAME} :${PORT}, snd :${SPEAKER_SND_PORT})"
+
+exec /opt/lva/start-lva.sh "${args[@]}"
