@@ -1,5 +1,5 @@
 name: Xiaozhi LVA Bridge
-version: "1.1.8"
+version: "1.1.9"
 slug: xiaozhi_lva
 description: >-
   Linux Voice Assistant bridge for the Glodon Xiaozhi speaker. Pulls the

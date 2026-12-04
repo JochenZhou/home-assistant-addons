@@ -4,6 +4,12 @@
 
 The speaker streams S16_LE / 16 kHz / 8 channels. Channel 0 carries the
 usable signal; the rest are the other microphones of the array.
+
+Writes to the pipe are non-blocking.  If PulseAudio stops draining the pipe
+(its source got suspended, or the consumer died), blocking here would stop us
+reading the speaker socket; the speaker's arecord would then fill its socket
+and overrun, forcing the whole capture stream to be re-established.  Dropping
+a little audio is much cheaper than that.
 """
 import os
 import socket
@@ -23,6 +29,13 @@ SILENCE = bytes(BLOCK_FRAMES * WIDTH)
 
 CHANNEL_INDEX = int(os.environ.get("SPEAKER_CHANNEL_INDEX", "0"))
 
+# How long a single block may wait for pipe space before it is dropped.
+WRITE_TIMEOUT = float(os.environ.get("MIC_WRITE_TIMEOUT", "0.5"))
+
+
+class FifoBroken(Exception):
+    """The read end of the pipe disappeared (PulseAudio restarted)."""
+
 
 def log(msg):
     sys.stderr.write("mic_bridge: %s\n" % msg)
@@ -32,17 +45,29 @@ def log(msg):
 def open_fifo():
     while True:
         try:
-            return os.open(PIPE, os.O_WRONLY)
+            # ENXIO until PulseAudio opens the read end; retry quietly.
+            return os.open(PIPE, os.O_WRONLY | os.O_NONBLOCK)
         except OSError as exc:
             log("open %s failed: %s" % (PIPE, exc))
             time.sleep(1)
 
 
-def write_all(fd, data):
+def write_pcm(fd, data):
+    """Best-effort non-blocking write.  Returns the number of bytes dropped."""
     view = memoryview(data)
+    deadline = time.monotonic() + WRITE_TIMEOUT
     while view:
-        written = os.write(fd, view)
-        view = view[written:]
+        try:
+            written = os.write(fd, view)
+            view = view[written:]
+            deadline = time.monotonic() + WRITE_TIMEOUT
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.005)
+        except OSError as exc:
+            raise FifoBroken(str(exc))
+    return len(view)
 
 
 def extract_channel(buf):
@@ -54,7 +79,7 @@ def extract_channel(buf):
     return bytes(out)
 
 
-def pump(sock, fd):
+def pump(sock, fd, stats):
     buf = b""
     timeouts = 0
     while True:
@@ -67,7 +92,7 @@ def pump(sock, fd):
             # a dead socket forever.  The speaker streams continuously; three
             # consecutive 5 s gaps mean the peer is gone - force a reconnect.
             timeouts += 1
-            write_all(fd, SILENCE)
+            stats["dropped"] += write_pcm(fd, SILENCE)
             if timeouts >= 3:
                 raise ConnectionError("no mic data for 15s; reconnecting")
             continue
@@ -76,19 +101,32 @@ def pump(sock, fd):
         buf += chunk
         usable = len(buf) - (len(buf) % FRAME)
         if usable:
-            write_all(fd, extract_channel(buf[:usable]))
+            stats["dropped"] += write_pcm(fd, extract_channel(buf[:usable]))
             buf = buf[usable:]
+            if stats["dropped"] and time.monotonic() - stats["logged"] > 5:
+                log("pulse not draining: dropped %d bytes so far"
+                    % stats["dropped"])
+                stats["logged"] = time.monotonic()
 
 
 def main():
     fd = open_fifo()
+    stats = {"dropped": 0, "logged": time.monotonic()}
     while True:
         sock = None
         try:
             sock = socket.create_connection((SPEAKER, MIC_PORT), timeout=5)
             sock.settimeout(5)
             log("connected to %s:%d" % (SPEAKER, MIC_PORT))
-            pump(sock, fd)
+            pump(sock, fd, stats)
+        except FifoBroken as exc:
+            log("pipe closed (%s); reopening" % exc)
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            fd = open_fifo()
+            stats["dropped"] = 0
         except Exception as exc:
             log("stream error: %s" % exc)
         finally:
@@ -98,7 +136,16 @@ def main():
                 except OSError:
                     pass
         # keep the pipe alive so PulseAudio does not see EOF
-        write_all(fd, SILENCE)
+        try:
+            write_pcm(fd, SILENCE)
+        except FifoBroken as exc:
+            log("pipe closed (%s); reopening" % exc)
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            fd = open_fifo()
+            stats["dropped"] = 0
         time.sleep(1)
 
 
