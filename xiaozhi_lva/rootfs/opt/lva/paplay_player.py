@@ -59,6 +59,15 @@ class LibMpvPlayer:
         value = max(0.0, min(100.0, self._volume * self._duck_factor))
         return int(value * 655.36)
 
+    def _paplay_volume(self):
+        # paplay --volume is a 0-100 percentage, while LVA's volume model is
+        # 0..1 (and pactl uses 0..65536).  Passing _volume_raw() here can make
+        # paplay reject the argument and exit silently (stderr is hidden).
+        value = self._volume * self._duck_factor
+        if value <= 1.0:
+            value *= 100.0
+        return max(0, min(100, int(value)))
+
     def _apply_volume(self):
         if self._state != PlayerState.PLAYING:
             return
@@ -100,7 +109,15 @@ class LibMpvPlayer:
         return source
 
     def _wait(self, proc, decoder, done):
-        proc.wait()
+        rc = proc.wait()
+        err = ""
+        if proc.stderr:
+            try:
+                err = proc.stderr.read().decode(errors="replace").strip()
+            except Exception:
+                err = ""
+        if rc:
+            self._log.warning("paplay exited with status %s: %s", rc, err)
         if decoder and decoder.poll() is None:
             decoder.terminate()
             try:
@@ -146,14 +163,14 @@ class LibMpvPlayer:
             "paplay", "--raw", "--format=s16le", "--rate=48000", "--channels=2",
             "--device=" + _SINK,
             "--stream-name=" + _STREAM_NAME,
-            "--volume=%d" % self._volume_raw(),
+            "--volume=%d" % self._paplay_volume(),
             "/dev/stdin",
         ]
         self._log.info("Playing via paplay: %s (fetch %.3fs)", url, fetched - started)
         try:
             self._proc = subprocess.Popen(
                 cmd, stdin=decoder.stdout, env=_pulse_env(),
-                stderr=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
             )
             decoder.stdout.close()
             self._decoder = decoder
