@@ -14,6 +14,7 @@ RUN apt-get update \
         python3-venv \
         python3-pip \
         pulseaudio \
+        pulseaudio-utils \
         libpulse0 \
         libasound2 \
         libmpv2 \
