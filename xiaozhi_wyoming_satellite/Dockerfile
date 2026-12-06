@@ -25,5 +25,9 @@ RUN pip3 install --no-cache-dir --break-system-packages \
       pyring-buffer==1.0.0
 
 COPY rootfs /
-RUN chmod +x /usr/local/bin/tcp-mic.py /usr/local/bin/tcp-play.py /usr/local/bin/led-state.py \
+
+# wyoming-satellite 1.0.0 stays in streaming mode after an STT Error event,
+# which silently drops mic audio and prevents further wake detections.
+RUN python3 /opt/patch_wyoming_satellite.py \
+ && chmod +x /usr/local/bin/tcp-mic.py /usr/local/bin/tcp-play.py /usr/local/bin/led-state.py \
  && chmod +x /etc/services.d/wyoming/run
